@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Pengendalian Kualitas & Analisis Risiko Finansial</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Light Theme Variables */
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'SFMono-Regular', Consolas, monospace;
+    --bg-body: #f3f4f6;
+    --bg-card: #ffffff;
+    --bg-secondary: #f9fafb;
+    --bg-active: #eff6ff;
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-tertiary: #9ca3af;
+    --border-color: #e5e7eb;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --success: #10b981;
+    --success-bg: #d1fae5;
+    --warning: #f59e0b;
+    --warning-bg: #fef3c7;
+    --danger: #ef4444;
+    --danger-bg: #fee2e2;
+    --info: #3b82f6;
+    --info-bg: #dbeafe;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      /* Dark Theme Variables */
+      --bg-body: #111827;
+      --bg-card: #1f2937;
+      --bg-secondary: #374151;
+      --bg-active: #1e3a8a;
+      --text-primary: #f9fafb;
+      --text-secondary: #d1d5db;
+      --text-tertiary: #9ca3af;
+      --border-color: #374151;
+      --success-bg: rgba(16, 185, 129, 0.2);
+      --warning-bg: rgba(245, 158, 11, 0.2);
+      --danger-bg: rgba(239, 68, 68, 0.2);
+      --info-bg: rgba(59, 130, 246, 0.2);
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body { 
+    font-family: var(--font-sans); 
+    color: var(--text-primary); 
+    background: var(--bg-body); 
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container { max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
+  
+  header { margin-bottom: 32px; text-align: center; }
+  header h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; color: var(--text-primary); }
+  header p { color: var(--text-secondary); font-size: 14px; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+
+  /* Navigation */
+  .nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; justify-content: center; }
+  .nav-btn { padding: 10px 16px; font-size: 14px; font-weight: 500; font-family: inherit; border: 1px solid var(--border-color); border-radius: 20px; background: var(--bg-card); color: var(--text-secondary); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm); }
+  .nav-btn:hover { background: var(--bg-secondary); border-color: var(--text-tertiary); }
+  .nav-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: var(--shadow-md); }
+
+  /* Layout & Cards */
+  .step { display: none; animation: fadeIn 0.3s ease-in-out; }
+  .step.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 20px; box-shadow: var(--shadow-sm); }
+  .card h3 { font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 16px; display: flex; align-items: center; gap: 8px;}
+  
+  .card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .card-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+
+  /* Metrics */
+  .metric { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; text-align: center; }
+  .metric-label { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; }
+  .metric-value { font-size: 28px; font-weight: 700; color: var(--primary); }
+  .metric-sub { font-size: 12px; color: var(--text-tertiary); margin-top: 4px; }
+
+  /* Typography & Boxes */
+  .step-header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 2px solid var(--border-color); }
+  .step-num { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .step-header h2 { font-size: 20px; font-weight: 600; color: var(--text-primary); }
+
+  .formula-box { background: var(--bg-secondary); border-left: 4px solid var(--info); border-radius: var(--radius-md); padding: 12px 16px; margin: 16px 0; font-size: 14px; color: var(--text-secondary); line-height: 1.6; }
+  .formula-box .eq { font-weight: 600; color: var(--text-primary); font-family: var(--font-mono); }
+
+  .conclusion-box { background: var(--success-bg); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius-md); padding: 16px; margin-top: 16px; }
+  .conclusion-box p { font-size: 14px; color: var(--text-primary); line-height: 1.6; font-weight: 500; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 8px;}
+  table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+  th { background: var(--bg-secondary); font-weight: 600; color: var(--text-secondary); padding: 12px 16px; border-bottom: 1px solid var(--border-color); }
+  td { padding: 12px 16px; border-bottom: 1px solid var(--border-color); color: var(--text-primary); }
+  tr:last-child td { border-bottom: none; }
+  tr.highlight td { background: var(--info-bg); font-weight: 500; }
+
+  /* Badges */
+  .badge { display: inline-block; font-size: 12px; padding: 4px 10px; border-radius: 20px; font-weight: 600; }
+  .badge-info { background: var(--info-bg); color: var(--info); }
+  .badge-success { background: var(--success-bg); color: var(--success); }
+  .badge-warn { background: var(--warning-bg); color: var(--warning); }
+  .badge-danger { background: var(--danger-bg); color: var(--danger); }
+
+  /* Forms & Inputs */
+  .ctrl-row { display: flex; align-items: center; gap: 16px; margin: 12px 0; font-size: 14px; padding: 8px; background: var(--bg-secondary); border-radius: var(--radius-md); border: 1px solid var(--border-color); }
+  .ctrl-label { color: var(--text-primary); font-weight: 500; min-width: 180px; }
+  .ctrl-val { font-weight: 700; color: var(--primary); min-width: 80px; text-align: right; background: var(--bg-card); padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border-color); }
+  
+  /* Modern Range Slider */
+  input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%; background: var(--primary); cursor: pointer; margin-top: -6px; box-shadow: var(--shadow-sm); border: 2px solid #fff; }
+  input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; cursor: pointer; background: var(--border-color); border-radius: 3px; }
+  input[type=range]:focus { outline: none; }
+
+  canvas { display: block; width: 100%; }
+
+  /* Responsive Adjustments */
+  @media (max-width: 768px) {
+    .card-row, .card-row-3 { grid-template-columns: 1fr; gap: 12px; }
+    .ctrl-row { flex-direction: column; align-items: stretch; gap: 8px; text-align: center; }
+    .ctrl-label { min-width: auto; }
+    .ctrl-val { text-align: center; }
+    .step-header h2 { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Dashboard Quality Control & Risiko Finansial</h1>
+    <p>Sistem Analisis Interaktif Produksi Manufaktur</p>
+  </header>
+
+  <nav class="nav" aria-label="Main Navigation">
+    <button class="nav-btn active" onclick="showStep(0)">1. Distribusi</button>
+    <button class="nav-btn" onclick="showStep(1)">2. Probabilitas</button>
+    <button class="nav-btn" onclick="showStep(2)">3. Inspeksi</button>
+    <button class="nav-btn" onclick="showStep(3)">4. Risiko Finansial</button>
+    <button class="nav-btn" onclick="showStep(4)">5. Teorema Bayes</button>
+    <button class="nav-btn" onclick="showStep(5)">6. Jaminan Kualitas</button>
+  </nav>
+
+  <!-- ===================== STEP 1 ===================== -->
+  <main class="step active" id="step-0">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <h2>Analisis Distribusi Frekuensi Data Produksi</h2>
+    </div>
+
+    <div class="card-row-3">
+      <div class="metric"><div class="metric-label">Rata-rata (μ)</div><div class="metric-value" id="s1-mean">—</div><div class="metric-sub">mL</div></div>
+      <div class="metric"><div class="metric-label">Standar Deviasi (σ)</div><div class="metric-value" id="s1-std">—</div><div class="metric-sub">mL</div></div>
+      <div class="metric"><div class="metric-label">Range Data</div><div class="metric-value" id="s1-range">—</div><div class="metric-sub">mL</div></div>
+    </div>
+
+    <div class="card">
+      <h3>📊 Distribusi Frekuensi Volume Pengisian (n = 100)</h3>
+      <div class="table-wrap">
+        <table id="freq-table">
+          <thead><tr><th>Kelas Interval (mL)</th><th>Frek. (f)</th><th>Relatif (%)</th><th>Kumulatif</th><th>Status</th></tr></thead>
+          <tbody id="freq-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📈 Histogram Distribusi Volume</h3>
+      <div style="position:relative;height:250px;"><canvas id="hist-chart"></canvas></div>
+    </div>
+
+    <div class="formula-box">
+      <span class="eq">Sturges Rule: k = 1 + 3.322 × log(n) = 1 + 3.322 × log(100) ≈ 8 kelas</span><br>
+      <span class="eq">Lebar kelas (h) = Range / k = (530 – 470) / 8 = 7.5 → 8 mL</span><br><br>
+      <strong>Kesimpulan:</strong> Data produksi menunjukkan distribusi mendekati normal dengan puncak pada interval 494–502 mL (mendekati target 500 mL).
+    </div>
+  </main>
+
+  <!-- ===================== STEP 2 ===================== -->
+  <main class="step" id="step-1">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <h2>Pemodelan Probabilitas Kerusakan (Defect)</h2>
+    </div>
+
+    <div class="card">
+      <h3>⚙️ Kontrol Parameter Batch</h3>
+      <div class="ctrl-row"><span class="ctrl-label">Ukuran batch (n)</span><input type="range" id="binom-n" min="20" max="200" value="100" oninput="updateBinom()"><span class="ctrl-val" id="binom-n-val">100</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">Peluang cacat (p)</span><input type="range" id="binom-p" min="1" max="20" value="5" oninput="updateBinom()"><span class="ctrl-val" id="binom-p-val">0.05</span></div>
+    </div>
+
+    <div class="card-row">
+      <div class="metric"><div class="metric-label">Ekspektasi Cacat (E[X] = np)</div><div class="metric-value" id="b-ex">5</div><div class="metric-sub">produk / batch</div></div>
+      <div class="metric"><div class="metric-label">Std. Deviasi (σ = √npq)</div><div class="metric-value" id="b-std">2.18</div><div class="metric-sub">produk</div></div>
+    </div>
+
+    <div class="card">
+      <h3>📉 Distribusi Binomial: P(X = k)</h3>
+      <div style="position:relative;height:250px;"><canvas id="binom-chart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>Aproksimasi Poisson (λ = np)</h3>
+      <div class="formula-box">
+        <span class="eq">Syarat aproksimasi ideal: n ≥ 2000, p ≤ 0.01</span><br>
+        Rumus Poisson: <span class="eq">P(X=k) = (e^(-λ) × λ^k) / k!</span>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th>k (Cacat)</th><th>P(X=k) Binomial</th><th>P(X=k) Poisson</th><th>Selisih Error</th></tr></thead>
+        <tbody id="poisson-tbody"></tbody></table>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================== STEP 3 ===================== -->
+  <main class="step" id="step-2">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <h2>Protokol Inspeksi & Uji Varians</h2>
+    </div>
+
+    <div class="card">
+      <h3>🎯 Estimasi Ukuran Sampel (n)</h3>
+      <div class="ctrl-row"><span class="ctrl-label">Std. deviasi populasi (σ)</span><input type="range" id="insp-sigma" min="2" max="20" value="8" oninput="updateInspection()"><span class="ctrl-val" id="insp-sigma-val">8 mL</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">Margin of error (E)</span><input type="range" id="insp-e" min="1" max="10" value="2" oninput="updateInspection()"><span class="ctrl-val" id="insp-e-val">2 mL</span></div>
+      
+      <div class="card-row-3" style="margin-top:20px; margin-bottom:0;">
+        <div class="metric"><div class="metric-label">90% Confidence</div><div class="metric-value" id="n90">—</div><div class="metric-sub">unit</div></div>
+        <div class="metric"><div class="metric-label">95% Confidence</div><div class="metric-value" id="n95">—</div><div class="metric-sub">unit</div></div>
+        <div class="metric"><div class="metric-label">99% Confidence</div><div class="metric-value" id="n99">—</div><div class="metric-sub">unit</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🔍 Uji Chi-Squared (χ²): Validasi Kalibrasi Mesin</h3>
+      <div class="ctrl-row"><span class="ctrl-label">Varians sampel (s²)</span><input type="range" id="chi-s2" min="20" max="200" value="72" oninput="updateChi()"><span class="ctrl-val" id="chi-s2-val">72</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">Ukuran sampel (n)</span><input type="range" id="chi-n" min="10" max="60" value="30" oninput="updateChi()"><span class="ctrl-val" id="chi-n-val">30</span></div>
+      
+      <div class="card-row" style="margin-top:20px; margin-bottom:0;">
+        <div class="metric"><div class="metric-label">χ² Hitung</div><div class="metric-value" id="chi-stat">—</div><div class="metric-sub">Statistik uji</div></div>
+        <div class="metric"><div class="metric-label">Keputusan (α=0.05)</div><div class="metric-value" id="chi-dec" style="font-size:22px;">—</div><div class="metric-sub" id="chi-sub" style="font-weight:600;">—</div></div>
+      </div>
+    </div>
+
+    <div class="formula-box">
+      <strong>Hipotesis Uji:</strong><br>
+      <span class="eq">H₀: σ² = 64</span> (Mesin terkalibrasi dengan baik)<br>
+      <span class="eq">H₁: σ² ≠ 64</span> (Mesin perlu kalibrasi ulang)<br>
+      Wilayah Kritis (df=29): <span class="eq">χ² &lt; 16.047 atau χ² &gt; 45.722</span>
+    </div>
+  </main>
+
+  <!-- ===================== STEP 4 ===================== -->
+  <main class="step" id="step-3">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <h2>Analisis Risiko Finansial (Nilai Harapan)</h2>
+    </div>
+
+    <div class="card">
+      <h3>💰 Parameter Finansial per Unit</h3>
+      <div class="ctrl-row"><span class="ctrl-label">Harga jual (Rp)</span><input type="range" id="fin-price" min="5000" max="50000" step="1000" value="15000" oninput="updateFinancial()"><span class="ctrl-val" id="fin-price-val">15.000</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">Biaya produksi (Rp)</span><input type="range" id="fin-cost" min="3000" max="20000" step="500" value="8000" oninput="updateFinancial()"><span class="ctrl-val" id="fin-cost-val">8.000</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">Kerugian cacat (Rp)</span><input type="range" id="fin-loss" min="1000" max="30000" step="500" value="12000" oninput="updateFinancial()"><span class="ctrl-val" id="fin-loss-val">12.000</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">Peluang cacat (p)</span><input type="range" id="fin-p" min="1" max="30" value="5" oninput="updateFinancial()"><span class="ctrl-val" id="fin-p-val">5%</span></div>
+    </div>
+
+    <div class="card-row-3">
+      <div class="metric"><div class="metric-label">E[Profit] per unit</div><div class="metric-value" id="fin-eprofit" style="font-size:22px;">—</div></div>
+      <div class="metric"><div class="metric-label">Risiko (σ Profit)</div><div class="metric-value" id="fin-sigma" style="font-size:22px;">—</div></div>
+      <div class="metric"><div class="metric-label">Status Produksi</div><div class="metric-value" id="fin-decision" style="font-size:18px;">—</div></div>
+    </div>
+
+    <div class="card">
+      <h3>📊 Tabel Distribusi Profit</h3>
+      <div class="table-wrap">
+        <table id="fin-table">
+          <thead><tr><th>Skenario Produk</th><th>Net Profit (x)</th><th>Peluang P(x)</th><th>x · P(x)</th></tr></thead>
+          <tbody id="fin-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📈 Sensitivitas: Ekspektasi Profit vs Tingkat Cacat</h3>
+      <div style="position:relative;height:250px;"><canvas id="fin-chart"></canvas></div>
+    </div>
+  </main>
+
+  <!-- ===================== STEP 5 ===================== -->
+  <main class="step" id="step-4">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <h2>Sistem Peringatan Dini (Teorema Bayes)</h2>
+    </div>
+
+    <div class="card">
+      <h3>🤖 Parameter Sensor AI</h3>
+      <div class="ctrl-row"><span class="ctrl-label">P(Mesin rusak) Prior</span><input type="range" id="b-pm" min="1" max="50" value="10" oninput="updateBayes()"><span class="ctrl-val" id="b-pm-val">10%</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">Akurasi Sensor (TP)</span><input type="range" id="b-tp" min="50" max="99" value="90" oninput="updateBayes()"><span class="ctrl-val" id="b-tp-val">90%</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">False Alarm (FP)</span><input type="range" id="b-fp" min="1" max="30" value="15" oninput="updateBayes()"><span class="ctrl-val" id="b-fp-val">15%</span></div>
+    </div>
+
+    <div class="card-row">
+      <div class="card" style="margin-bottom:0;">
+        <h3>Matriks Konfusi (per 1000 unit)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th></th><th>Mesin Rusak</th><th>Normal</th></tr></thead>
+            <tbody>
+              <tr><td>🚨 Alarm Aktif</td><td id="b-tp-n" style="color:var(--danger);font-weight:700;">—</td><td id="b-fp-n" style="color:var(--warning);font-weight:700;">—</td></tr>
+              <tr><td>✅ Alarm Mati</td><td id="b-fn-n" style="color:var(--warning);">—</td><td id="b-tn-n" style="color:var(--success);">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      
+      <div class="card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:center;">
+        <div class="metric" style="margin-bottom:12px; background:transparent; border:none; padding:0;">
+          <div class="metric-label">Peluang Alarm Berbunyi P(D+)</div>
+          <div class="metric-value" id="b-palert" style="color:var(--text-primary); font-size:24px;">—</div>
+        </div>
+        <div class="metric" style="background:var(--danger-bg); border-color:rgba(239, 68, 68, 0.3);">
+          <div class="metric-label" style="color:var(--danger);">Posterior: P(Rusak | Alarm)</div>
+          <div class="metric-value" id="b-posterior" style="color:var(--danger);">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="conclusion-box" id="bayes-conclusion">
+      <p id="bayes-interp"></p>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <h3>Pohon Probabilitas Visual</h3>
+      <div style="position:relative;height:200px;"><canvas id="bayes-chart"></canvas></div>
+    </div>
+  </main>
+
+  <!-- ===================== STEP 6 ===================== -->
+  <main class="step" id="step-5">
+    <div class="step-header">
+      <div class="step-num">6</div>
+      <h2>Garansi Konsumen (Teorema Chebyshev)</h2>
+    </div>
+
+    <div class="card">
+      <h3>🛡️ Parameter Garansi</h3>
+      <div class="ctrl-row"><span class="ctrl-label">Rata-rata (μ) mL</span><input type="range" id="ch-mu" min="480" max="520" value="500" oninput="updateCheby()"><span class="ctrl-val" id="ch-mu-val">500</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">Std. Deviasi (σ) mL</span><input type="range" id="ch-sigma" min="2" max="20" value="8" oninput="updateCheby()"><span class="ctrl-val" id="ch-sigma-val">8</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">Target Jaminan (%)</span><input type="range" id="ch-pct" min="50" max="99" value="75" oninput="updateCheby()"><span class="ctrl-val" id="ch-pct-val">75%</span></div>
+    </div>
+
+    <div class="card-row">
+      <div class="metric"><div class="metric-label">Faktor k (Chebyshev)</div><div class="metric-value" id="ch-k">2.00</div><div class="metric-sub">k = 1/√(1-p)</div></div>
+      <div class="metric" style="background:var(--success-bg); border-color:rgba(16, 185, 129, 0.3);"><div class="metric-label" style="color:var(--success);">Rentang Garansi (μ ± kσ)</div><div class="metric-value" id="ch-interval" style="font-size:22px; color:var(--success);">—</div></div>
+    </div>
+
+    <div class="conclusion-box">
+      <p>📝 <strong>Klaim Label Konsumen:</strong> "<span id="cheby-claim"></span>"</p>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <h3>📊 Normal Distribution vs Chebyshev Minimum</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Faktor k</th><th>Interval (mL)</th><th>Asumsi Normal (%)</th><th>Chebyshev (Min %)</th></tr></thead>
+          <tbody id="cheby-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// UI State Management
+const steps = document.querySelectorAll('.step');
+const navBtns = document.querySelectorAll('.nav-btn');
+function showStep(i) {
+  steps.forEach((s,j) => s.classList.toggle('active', i===j));
+  navBtns.forEach((b,j) => b.classList.toggle('active', i===j));
+}
+
+// Global Chart settings based on CSS variables
+const style = getComputedStyle(document.body);
+Chart.defaults.font.family = style.getPropertyValue('--font-sans');
+Chart.defaults.color = style.getPropertyValue('--text-secondary');
+const gridColor = 'rgba(156, 163, 175, 0.2)'; // Gray-400 with opacity
+
+// Formatters
+const fmtRp = v => 'Rp ' + Math.round(v).toLocaleString('id-ID');
+
+// --- STEP 1: Data ---
+const rawData = [
+  470,474,475,476,477,478,478,479,480,481,481,482,483,483,484,484,485,485,486,486,
+  487,487,488,488,489,490,490,491,491,492,493,493,494,494,495,495,495,496,496,497,
+  497,497,498,498,498,499,499,499,499,500,500,500,500,500,501,501,501,502,502,502,
+  503,503,504,504,505,505,506,506,507,508,508,509,510,510,511,512,513,514,515,516,
+  517,518,519,520,521,522,523,524,526,528,529,530,472,476,480,484,488,492,496,500
+];
+const n = rawData.length;
+const mu = rawData.reduce((a,b)=>a+b,0)/n;
+const sigma = Math.sqrt(rawData.reduce((a,x)=>a+(x-mu)**2,0)/(n-1));
+const range = Math.max(...rawData) - Math.min(...rawData);
+
+const classW = 8;
+const classes = Array.from({length: 8}, (_, i) => {
+  const lo = 470 + i*classW, hi = lo + classW;
+  return {lo, hi, f: rawData.filter(x => x>=lo && x<hi).length};
+});
+
+let cumF = 0;
+classes.forEach(c => {
+  cumF += c.f;
+  const isTarget = c.lo >= 494 && c.lo <= 502;
+  const tr = document.createElement('tr');
+  if(isTarget) tr.className = 'highlight';
+  tr.innerHTML = `<td>${c.lo} – ${c.hi}</td><td>${c.f}</td><td>${(c.f/n*100).toFixed(1)}%</td><td>${cumF}</td>
+                  <td><span class="badge ${isTarget?'badge-success':'badge-info'}">${isTarget?'Target':'Normal'}</span></td>`;
+  document.getElementById('freq-tbody').appendChild(tr);
+});
+
+document.getElementById('s1-mean').textContent = mu.toFixed(1);
+document.getElementById('s1-std').textContent = sigma.toFixed(1);
+document.getElementById('s1-range').textContent = range;
+
+new Chart(document.getElementById('hist-chart'), {
+  type: 'bar',
+  data: {
+    labels: classes.map(c => `${c.lo}-${c.hi}`),
+    datasets: [{
+      label: 'Frekuensi', data: classes.map(c => c.f),
+      backgroundColor: classes.map(c => c.lo>=494&&c.lo<=502 ? '#10b981' : '#3b82f6'),
+      borderRadius: 4
+    }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+             scales: { x: { grid: { display: false } }, y: { grid: { color: gridColor }, title: { display: true, text: 'Frekuensi' } } } }
+});
+
+// --- STEP 2: Binomial ---
+let binomChart = null;
+const binom = (n,k,p) => { let c=1; for(let i=0;i<k;i++) c=c*(n-i)/(i+1); return c*Math.pow(p,k)*Math.pow(1-p,n-k); };
+const poisson = (l,k) => { let pk=1; for(let i=1;i<=k;i++) pk=pk*l/i; return Math.exp(-l)*pk; };
+
+function updateBinom() {
+  const bN = +document.getElementById('binom-n').value, bP = +document.getElementById('binom-p').value/100;
+  document.getElementById('binom-n-val').textContent = bN; document.getElementById('binom-p-val').textContent = bP.toFixed(2);
+  const ex = bN*bP, std = Math.sqrt(bN*bP*(1-bP));
+  document.getElementById('b-ex').textContent = ex.toFixed(1); document.getElementById('b-std').textContent = std.toFixed(2);
+  
+  const maxK = Math.min(Math.ceil(ex+4*std), bN, 30);
+  const labels = [], bData = [], pData = [];
+  for(let k=0; k<=maxK; k++) { labels.push(k); bData.push(binom(bN,k,bP)); pData.push(poisson(ex,k)); }
+  
+  if(binomChart) binomChart.destroy();
+  binomChart = new Chart(document.getElementById('binom-chart'), {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label: 'Binomial', data: bData, backgroundColor: '#3b82f6', borderRadius: 4 },
+      { label: 'Poisson', data: pData, type: 'line', borderColor: '#f59e0b', borderWidth: 3, tension: 0.4 }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false } }, y: { grid: { color: gridColor } } } }
+  });
+
+  const ptb = document.getElementById('poisson-tbody'); ptb.innerHTML = '';
+  for(let k=0; k<=Math.min(5,maxK); k++) {
+    ptb.innerHTML += `<tr><td>${k}</td><td>${binom(bN,k,bP).toFixed(4)}</td><td>${poisson(ex,k).toFixed(4)}</td><td>${Math.abs(binom(bN,k,bP)-poisson(ex,k)).toFixed(4)}</td></tr>`;
+  }
+} updateBinom();
+
+// --- STEP 3: Inspection ---
+function updateInspection() {
+  const sg = +document.getElementById('insp-sigma').value, E = +document.getElementById('insp-e').value;
+  document.getElementById('insp-sigma-val').textContent = sg; document.getElementById('insp-e-val').textContent = E;
+  document.getElementById('n90').textContent = Math.ceil((1.645*sg/E)**2);
+  document.getElementById('n95').textContent = Math.ceil((1.960*sg/E)**2);
+  document.getElementById('n99').textContent = Math.ceil((2.576*sg/E)**2);
+} updateInspection();
+
+function updateChi() {
+  const s2 = +document.getElementById('chi-s2').value, n = +document.getElementById('chi-n').value;
+  document.getElementById('chi-s2-val').textContent = s2; document.getElementById('chi-n-val').textContent = n;
+  const stat = ((n-1)*s2)/64; document.getElementById('chi-stat').textContent = stat.toFixed(2);
+  
+  const df = n-1; const chiLo = df*(1-2/(9*df)-1.96*Math.sqrt(2/(9*df)))**3, chiHi = df*(1-2/(9*df)+1.96*Math.sqrt(2/(9*df)))**3;
+  const dec = document.getElementById('chi-dec'), sub = document.getElementById('chi-sub');
+  if(stat < chiLo || stat > chiHi) { dec.textContent = 'Tolak H₀'; dec.style.color = 'var(--danger)'; sub.textContent = '⚠️ Kalibrasi Ulang!'; sub.style.color = 'var(--danger)'; }
+  else { dec.textContent = 'Terima H₀'; dec.style.color = 'var(--success)'; sub.textContent = '✅ Mesin Normal'; sub.style.color = 'var(--success)'; }
+} updateChi();
+
+// --- STEP 4: Financial ---
+let finChart = null;
+function updateFinancial() {
+  const pr = +document.getElementById('fin-price').value, cost = +document.getElementById('fin-cost').value, 
+        loss = +document.getElementById('fin-loss').value, p = +document.getElementById('fin-p').value/100;
+  
+  document.getElementById('fin-price-val').textContent = fmtRp(pr); document.getElementById('fin-cost-val').textContent = fmtRp(cost);
+  document.getElementById('fin-loss-val').textContent = fmtRp(loss); document.getElementById('fin-p-val').textContent = (p*100)+'%';
+
+  const ok = pr-cost, bad = -loss-cost, ex = ok*(1-p)+bad*p, vr = (ok**2*(1-p)+bad**2*p)-ex**2;
+  
+  document.getElementById('fin-eprofit').textContent = fmtRp(ex); document.getElementById('fin-eprofit').style.color = ex>0?'var(--success)':'var(--danger)';
+  document.getElementById('fin-sigma').textContent = fmtRp(Math.sqrt(vr));
+  document.getElementById('fin-decision').innerHTML = ex>0 ? '<span class="badge badge-success">Layak Produksi</span>' : '<span class="badge badge-danger">Hentikan Produksi</span>';
+
+  const tb = document.getElementById('fin-tbody');
+  tb.innerHTML = `<tr><td>Produk OK</td><td style="color:var(--success)">${fmtRp(ok)}</td><td>${((1-p)*100).toFixed(0)}%</td><td>${fmtRp(ok*(1-p))}</td></tr>
+                  <tr><td>Produk Cacat</td><td style="color:var(--danger)">${fmtRp(bad)}</td><td>${(p*100).toFixed(0)}%</td><td>${fmtRp(bad*p)}</td></tr>
+                  <tr class="highlight"><td colspan="3"><strong>Ekspektasi Profit</strong></td><td><strong>${fmtRp(ex)}</strong></td></tr>`;
+
+  const ps = [0.01,0.05,0.1,0.15,0.2,0.3], exVals = ps.map(pp => ok*(1-pp)+bad*pp);
+  if(finChart) finChart.destroy();
+  finChart = new Chart(document.getElementById('fin-chart'), {
+    type: 'line',
+    data: { labels: ps.map(x=>x*100+'%'), datasets: [
+      { label: 'E[Profit]', data: exVals, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', fill: true, tension: 0.4 },
+      { label: 'Break Even', data: ps.map(()=>0), borderColor: '#ef4444', borderDash: [5,5] }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false } }, y: { grid: { color: gridColor } } } }
+  });
+} updateFinancial();
+
+// --- STEP 5: Bayes ---
+let bayesChart = null;
+function updateBayes() {
+  const pm = +document.getElementById('b-pm').value/100, tp = +document.getElementById('b-tp').value/100, fp = +document.getElementById('b-fp').value/100;
+  document.getElementById('b-pm-val').textContent = pm*100+'%'; document.getElementById('b-tp-val').textContent = tp*100+'%'; document.getElementById('b-fp-val').textContent = fp*100+'%';
+
+  const broken = Math.round(pm*1000), ok = 1000-broken;
+  document.getElementById('b-tp-n').textContent = Math.round(tp*broken); document.getElementById('b-fn-n').textContent = broken-Math.round(tp*broken);
+  document.getElementById('b-fp-n').textContent = Math.round(fp*ok); document.getElementById('b-tn-n').textContent = ok-Math.round(fp*ok);
+
+  const pAlert = tp*pm + fp*(1-pm), post = (tp*pm)/pAlert;
+  document.getElementById('b-palert').textContent = (pAlert*100).toFixed(1)+'%'; document.getElementById('b-posterior').textContent = (post*100).toFixed(1)+'%';
+
+  document.getElementById('bayes-interp').innerHTML = post>=0.5 
+    ? `🚨 <strong>Kritis:</strong> Ada probabilitas <strong>${(post*100).toFixed(1)}%</strong> mesin rusak saat alarm bunyi. Hentikan mesin segera.` 
+    : `⚠️ <strong>Peringatan:</strong> Alarm bunyi, tapi probabilitas mesin rusak hanya <strong>${(post*100).toFixed(1)}%</strong> (False Alarm tinggi). Cek manual sebelum stop produksi.`;
+
+  if(bayesChart) bayesChart.destroy();
+  bayesChart = new Chart(document.getElementById('bayes-chart'), {
+    type: 'bar', indexAxis: 'y',
+    data: { labels: ['Prior P(Rusak)', 'Posterior P(Rusak|Alarm)'], datasets: [{ data: [pm*100, post*100], backgroundColor: ['#3b82f6', '#ef4444'], borderRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { max: 100, grid: { color: gridColor } }, y: { grid: { display: false } } } }
+  });
+} updateBayes();
+
+// --- STEP 6: Chebyshev ---
+const normalCDF = k => { const t=1/(1+0.2316419*k),poly=t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429)))); return 1-(1/Math.sqrt(2*Math.PI))*Math.exp(-0.5*k*k)*poly; };
+function updateCheby() {
+  const mu = +document.getElementById('ch-mu').value, sg = +document.getElementById('ch-sigma').value, pct = +document.getElementById('ch-pct').value/100;
+  document.getElementById('ch-mu-val').textContent = mu; document.getElementById('ch-sigma-val').textContent = sg; document.getElementById('ch-pct-val').textContent = pct*100+'%';
+  
+  const k = Math.sqrt(1/(1-pct)); document.getElementById('ch-k').textContent = k.toFixed(2);
+  const lo = (mu-k*sg).toFixed(1), hi = (mu+k*sg).toFixed(1);
+  document.getElementById('ch-interval').textContent = `${lo} – ${hi} mL`;
+  document.getElementById('cheby-claim').textContent = `Setidaknya ${(pct*100).toFixed(0)}% dari seluruh produk botol kami terisi antara ${lo} mL hingga ${hi} mL, dijamin secara matematis.`;
+
+  const tb = document.getElementById('cheby-tbody'); tb.innerHTML = '';
+  [1.5, 2, 2.5, 3].forEach(kk => {
+    const cheb = Math.max(0,(1-1/kk**2)*100), gauss = (2*normalCDF(kk)-1)*100;
+    tb.innerHTML += `<tr><td>${kk}</td><td>${(mu-kk*sg).toFixed(1)} – ${(mu+kk*sg).toFixed(1)}</td><td>${gauss.toFixed(1)}%</td><td style="font-weight:600">${cheb.toFixed(1)}%</td></tr>`;
+  });
+} updateCheby();
+</script>
+</body>
+</html>
